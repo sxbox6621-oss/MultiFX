@@ -2,7 +2,7 @@
 
 **Version 1.0 · Windows x64 VST2 stereo insert · Original Ajav audio software**
 
-AjavMFX is an independently engineered modular effects processor. Stack up to eight of fourteen built-in processors in any serial order, automate controls, and create presets. The native editor uses original high-resolution photographic-style metal faceplate textures, real-looking machined rotary components, engraved scales, rack rails, hardware switches and live signal meters. All graphics are embedded in the DLL.
+AjavMFX is an independently engineered modular effects processor. Stack up to eight of fourteen built-in processors in any serial order, automate controls, and create presets. The native editor uses original high-resolution photographic-style metal faceplate textures, real-looking machined rotary components, engraved scales, rack rails, hardware switches, moving-coil style gain-reduction/peak gauges, live modulation displays, response graphs and numeric timing displays. All graphics are embedded in the DLL.
 
 ![AjavMFX native Windows editor — Vocal Space](docs/screenshots/01-vocal-space.png)
 

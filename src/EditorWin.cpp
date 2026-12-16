@@ -47,6 +47,42 @@ struct Editor{
    if(compact){tx(g,label,x-49,y-radius-24,98,18,10,ink,true,true);tx(g,value,x-49,y+radius+9,98,15,10,gold,false,true,L"Consolas");}
    else{tx(g,label,x-52,y-radius-29,104,18,12,ink,true,true);fill(g,x-39,y+radius+12,78,21,C(13,18,18));stroke(g,x-39,y+radius+12,78,21,C(87,88,77));tx(g,value,x-39,y+radius+12,78,21,12,gold,true,true,L"Consolas");}
  }
+
+ void instrument(Graphics&g,int s,int t,int x,int y){
+   // Dedicated hardware-inspired instruments. Every display derives from real
+   // current settings or engine measurements, not preprinted fake readings.
+   float v[6];for(int k=0;k<6;k++)v[k]=p.engine.params.get(knobParam(s,k));
+   float level=p.engine.moduleMeter[s].load(),aux=p.engine.moduleAux[s].load(),rate=p.engine.displayRate.load(),bpm=p.engine.actualBpm.load();
+   bool sync=p.engine.params.get(Sync)>.5f;int w=174,h=45;
+   fill(g,x,y,w,h,C(9,15,15));stroke(g,x,y,w,h,C(101,105,96));seg(g,x+1.f,y+1.f,x+w-1.f,y+1.f,C(6,9,9));
+   if(t==FET||t==Valve){
+    // Moving-coil style peak/gain-reduction readout. Value is a digital
+    // sample-peak measurement (not an IEC-calibrated VU ballistic).
+    fill(g,x+2,y+2,w-4,h-4,C(191,178,141));tx(g,t==FET?"GAIN REDUCTION":"OUTPUT PEAK",x+7,y+3,110,12,9,C(40,38,29),true);char reading[20];std::snprintf(reading,sizeof(reading),"%.1f dB",t==FET?aux:20*std::log10(std::max(level,1e-6f)));tx(g,reading,x+114,y+3,54,12,9,C(40,38,29),true,true,L"Consolas");
+    float amount=t==FET?clip(aux/24):clip((20*std::log10(std::max(level,1e-6f))+36)/36);
+    for(int i=0;i<=10;i++){float angle=(215.f+110.f*i/10)*pi/180,xx=x+87,yy=y+57;seg(g,xx+std::cos(angle)*34,yy+std::sin(angle)*34,xx+std::cos(angle)*41,yy+std::sin(angle)*41,C(75,58,38),i%5==0?1.7f:1);}
+    float angle=(215+110*amount)*pi/180;seg(g,x+87.f,y+44.f,x+87+std::cos(angle)*37,y+57+std::sin(angle)*37,C(122,43,27),1.8f);
+    tx(g,t==FET?"0":"-36",x+12,y+27,28,13,9,C(45,44,35),true,true,L"Consolas");tx(g,t==FET?"24":"0",x+w-40,y+27,28,13,9,C(45,44,35),true,true,L"Consolas");
+   }else if(t==EQ||t==Filter){
+    tx(g,t==EQ?"FREQUENCY RESPONSE":"FILTER RESPONSE",x+7,y+1,w-14,12,9,muted,true);
+    for(int i=0;i<4;i++)seg(g,x+11.f+i*50,y+15.f,x+11.f+i*50,y+37.f,C(40,63,56));
+    seg(g,x+6.f,y+26.f,x+w-6.f,y+26.f,C(44,73,64));float prevX=0,prevY=0;
+    Biquad bi[3];if(t==EQ){bi[0].coeff(rate,120,bipolar(v[0],15),.707f,1);bi[1].coeff(rate,expmap(v[2],150,6000),bipolar(v[1],15),expmap(v[4],.3f,5),0);bi[2].coeff(rate,7000,bipolar(v[3],15),.707f,2);}
+    for(int i=0;i<=78;i++){float f=expmap(float(i)/78,25,std::min(19000.f,rate*.43f)),mag=1;
+      if(t==EQ){float a=2*pi*f/rate,co=std::cos(a),si=std::sin(a),c2=std::cos(2*a),s2=std::sin(2*a);for(auto&q:bi){float nr=q.b0+q.b1*co+q.b2*c2,ni=-q.b1*si-q.b2*s2,dr=1+q.a1*co+q.a2*c2,di=-q.a1*si-q.a2*s2;mag*=std::sqrt((nr*nr+ni*ni)/std::max(1e-12f,dr*dr+di*di));}}
+      else{float z=f/expmap(v[0],35,16000),r=1/(.55f+v[1]*11),den=std::sqrt((1-z*z)*(1-z*z)+r*r*z*z);mag=(v[4]<.25?1:v[4]<.5?z:v[4]<.75?z*z:std::abs(1-z*z))/std::max(.001f,den);}
+      float xx=x+7+i*2.f,yy=y+27-clip(20*std::log10(std::max(mag,.001f)),-20,20)*.52f;if(i)seg(g,prevX,prevY,xx,yy,green,1.6f);prevX=xx;prevY=yy;}
+   }else if(t==Tape||t==Plate||t==Grain||t==LoFi||t==Double){
+     char value[32];const char*label=t==Tape?"DELAY TIME":t==Plate?"DECAY TIME":t==Grain?"PITCH SHIFT":t==LoFi?"RESOLUTION":"DETUNE";
+     valueText(t,t==Grain?1:0,v[t==Grain?1:0],value,sizeof(value),bpm,sync);
+     tx(g,label,x+7,y+2,w-14,13,9,muted,true);tx(g,value,x+7,y+13,w-14,22,18,green,true,false,L"Consolas");meter(g,x+7,y+37,w-14,5,level);
+   }else{
+     tx(g,"MODULATION",x+7,y+1,w-14,12,9,muted,true);float lastX=0,lastY=0;
+     for(int i=0;i<=78;i++){float ph=float(i)/78;float wave=std::sin(2*pi*ph);if(t==Tremolo||t==Pan){float tr=1-4*std::abs(ph-std::floor(ph+.5f));wave=v[2]<.5f?mix(wave,tr,v[2]*2):mix(tr,std::tanh(5*wave),2*v[2]-1);}
+      float xx=x+7+i*2.f,yy=y+26-9*wave*(.4f+.6f*v[1]);if(i)seg(g,lastX,lastY,xx,yy,green,1.5f);lastX=xx;lastY=yy;}
+     float cursor=x+7+156*clip(aux);seg(g,cursor,y+13.f,cursor,y+38.f,gold,1.5f);
+   }
+ }
  void draw(HDC dc){
    Graphics g(dc);g.SetSmoothingMode(SmoothingModeAntiAlias);g.SetInterpolationMode(InterpolationModeHighQualityBicubic);g.SetTextRenderingHint(TextRenderingHintAntiAliasGridFit);
    fill(g,0,0,W,H,C(12,16,18));grad(g,0,0,W,55,C(38,46,48),C(19,24,27));seg(g,0,54,W,54,C(81,91,89));
@@ -75,8 +111,8 @@ struct Editor{
       if(t==Empty){tx(g,"EMPTY SLOT",278,y+25,240,27,15,muted,true);char slot[32];std::snprintf(slot,sizeof(slot),"CHANNEL %02d",s+1);tx(g,slot,278,y+56,220,18,11,muted,true,L"Consolas");tx(g,"Select an effect from the library or drag it here",502,y+57,540,34,14,muted,false,true);continue;}
       char slot[16];std::snprintf(slot,sizeof(slot),"%02d",s+1);tx(g,slot,272,y+12,38,22,13,gold,true,false,L"Consolas");
       tx(g,units[t].name,271,y+33,199,31,22,ink,true);tx(g,units[t].detail,272,y+66,198,20,10,muted,true);
-      tx(g,"SIGNAL",272,y+91,76,16,10,muted,true);meter(g,272,y+112,172,11,p.engine.moduleMeter[s].load());
-      tx(g,on?"ACTIVE":"BYPASSED",272,y+129,156,17,10,on?green:muted,true);seg(g,459,y+14,459,y+145,C(77,81,76));
+      instrument(g,s,t,272,y+90);
+      tx(g,on?"ACTIVE":"BYPASSED",272,y+136,156,17,10,on?green:muted,true);seg(g,459,y+14,459,y+145,C(77,81,76));
       for(int k=0;k<6;k++){char b[32];float v=p.engine.params.get(knobParam(s,k));valueText(t,k,v,b,sizeof(b),p.engine.actualBpm.load(),p.engine.params.get(Sync)>.5f);knob(g,508+k*109,y+78,27,v,units[t].labels[k],b);}
       seg(g,1150,y+14,1150,y+145,C(76,81,76));
       light(g,1172,y+28,on);button(g,"ON",1184,y+16,50,24,on);

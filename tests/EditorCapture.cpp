@@ -21,7 +21,7 @@ int main(int argc,char**argv){
  auto audio=[&](){float L[256],R[256],l[256],r[256];float*in[]={L,R},*out[]={l,r};for(int n=0;n<48000;n+=256){for(int j=0;j<256;j++){L[j]=.24f*std::sin(float(n+j)*.031f)+.15f*std::sin(float(n+j)*.14f);R[j]=.2f*std::cos(float(n+j)*.041f);}e->processReplacing(e,in,out,256);}};
  auto save=[&](const wchar_t*name){audio();paint();SelectObject(dc,old);{Gdiplus::Bitmap im(bmp,nullptr);check(im.Save((out/name).c_str(),&png,nullptr)==Gdiplus::Ok,"save PNG");}SelectObject(dc,bmp);};
  auto preset=[&](int n){e->dispatcher(e,SetProgram,0,n,nullptr,0);};
- preset(2);save(L"01-vocal-space.png");preset(4);save(L"02-dub-echo.png");preset(7);save(L"03-dream-field.png");preset(8);save(L"04-digital-motion.png");
+ preset(2);save(L"01-vocal-space.png");preset(4);save(L"02-dub-echo.png");preset(7);save(L"03-dream-field.png");preset(8);save(L"04-digital-motion.png");preset(6);save(L"07-wide-keys.png");preset(3);save(L"08-guitar-motion.png");
  preset(0);drag(90,196+0*44+12,350,200);check(kind(e->getParameter(e,typeParam(0)))==Tape,"library drag load");
  drag(90,196+1*44+12,350,370);check(kind(e->getParameter(e,typeParam(1)))==Plate,"second module loaded");
  drag(350,200,350,370);check(kind(e->getParameter(e,typeParam(0)))==Plate&&kind(e->getParameter(e,typeParam(1)))==Tape,"drag reorder");
@@ -30,4 +30,4 @@ int main(int argc,char**argv){
  click(1200,169+126);check(kind(e->getParameter(e,typeParam(0)))==Empty,"eject");
  preset(0);for(int s=0;s<Slots;s++){int t=s+1;e->setParameter(e,typeParam(s),kindVal(t));e->setParameter(e,onParam(s),1);for(int k=0;k<6;k++)e->setParameter(e,knobParam(s,k),units[t].def[k]);}save(L"05-full-rack-bank-a.png");click(1182,26);save(L"06-full-rack-bank-b.png");
  click(1242,26);check(e->getParameter(e,Bypass)>.5f,"global bypass");
- SelectObject(dc,old);DeleteObject(bmp);DeleteDC(dc);ReleaseDC(ed,screen);e->dispatcher(e,EditClose,0,0,nullptr,0);DestroyWindow(parent);e->dispatcher(e,Close,0,0,nullptr,0);FreeLibrary(lib);Gdiplus::GdiplusShutdown(token);std::puts("PASS: six native screenshots and library drag, reorder, knob drag, bypass, eject, rack bank switch");}
+ SelectObject(dc,old);DeleteObject(bmp);DeleteDC(dc);ReleaseDC(ed,screen);e->dispatcher(e,EditClose,0,0,nullptr,0);DestroyWindow(parent);e->dispatcher(e,Close,0,0,nullptr,0);FreeLibrary(lib);Gdiplus::GdiplusShutdown(token);std::puts("PASS: eight native screenshots and library drag, reorder, knob drag, bypass, eject, rack bank switch");}

@@ -20,7 +20,7 @@
 | Save / Load | Write/read complete `.ajavmfx` state files; hosts recall the same state in projects |
 | Clear | Blank rack and reset global gain/blend/feedback |
 
-Signal meters show decaying sample peak, not loudness or true-peak measurements. Use the output trim to maintain headroom. Module mix is the sixth knob.
+Signal meters show decaying sample peak, not loudness or true-peak measurements. Dedicated instruments show measured gain reduction, sample-peak output, live timing or resolution, EQ response, approximate filter response and modulation phase. Use the output trim to maintain headroom. Module mix is the sixth knob.
 
 ## Parameter and automation map
 71 normalized host parameters: 7 globals plus 8 slots × 8. Globals: Input, Output, Mix, Recycle, Tempo, Sync, Bypass. Each slot provides type, on/off and P1–P6. Type is intentionally not advertised as automatable; other parameters are automatable. Slots are positional, so automation remains assigned to the slot after swapping.

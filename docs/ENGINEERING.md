@@ -8,7 +8,7 @@ The serial rack has 8 slots, 71 normalized parameters and 12 factory chains. Ato
 ## DSP details and design limits
 - Tape: linear-interpolated variable stereo circular delay, slowly modulated read heads, filtered crossfeed, tanh feedback drive. Not tape hysteresis or measured machine model.
 - Plate: four input all-pass diffusers, eight unequal modulated delay lines with Householder feedback matrix, frequency-dependent loop damping, exponential RT60 coefficients, stereo signed taps. Not a physical plate wave solver.
-- Valve: asymmetric tanh-derived curve, 4× interpolated substeps and one-pole smoothing, output EQ. Not a measured tube circuit, not high-order polyphase oversampling; aliases remain under extreme drive.
+- Valve: asymmetric tanh-derived curve, 4× interpolated substeps and one-pole smoothing, output EQ and DC removal. Not a measured tube circuit, not high-order polyphase oversampling; aliases remain under extreme drive.
 - Fast Cell: stereo-linked peak detector, attack/release envelope, 6 dB soft knee, variable ratio, gain interpolation and mild output saturation. FET-inspired dynamics rather than transistor-level model.
 - EQ: RBJ-style digital biquad low shelf, mid peak and high shelf. Coefficients update every 16 samples.
 - Filter: topology-preserving trapezoidal SVF, bounded resonance, exponential cutoff and LFO.
@@ -23,6 +23,6 @@ Global mix crossfades dry and chained audio. Recycle passes the previous process
 ## Validation
 HostSmoke opens the compiled dynamic library through its actual entry point. It verifies stereo ABI, every module at four rates, nonzero effect output and finite samples, dry in-place transparency, timed impulse delay, state roundtrip and corrupt-chunk rejection, maximum regeneration stress with eight processors, and global bypass. It does not verify every possible knob combination or every commercial DAW.
 
-EditorCapture drives the native GDI+ editor using real Win32 input messages and captures rendered pixels. It verifies module drop, reorder, knob change, bypass and eject in addition to six screenshots. This is not a substitute for manual DAW testing.
+EditorCapture drives the native GDI+ editor using real Win32 input messages and captures rendered pixels. It verifies module drop, reorder, knob change, bypass and eject in addition to eight screenshots. This is not a substitute for manual DAW testing.
 
 RenderDemo generates original dry + eight wet WAVs; any example over -0.18 dBFS is peak reduced for PCM export, never claimed as a gain-matched comparison. 

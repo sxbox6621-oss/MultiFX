@@ -127,7 +127,7 @@ struct DSP {
     float mid=(tl+tr)*.5f,side=(tl-tr)*.5f*e;y={(mid+side)*.56f,(mid-side)*.56f};break;}
   case Valve:{
     float gain=db(a*30),bias=bipolar(b,.35f),cut=expmap(c,700,18000),lo=expmap(d,15,400);float xy[2]={L,R};float z[2]{};
-    for(int k=0;k<2;k++){float h=xy[k]-low(xy[k],hp[k],lo),out=0;for(int j=1;j<=4;j++){float interp=mix(prev[k],h,j*.25f);float shaped=soft(interp*gain+bias)-soft(bias);float v=shaped-.13f*shaped*shaped*shaped;osLP[k]+=.52f*(v-osLP[k]);out+=osLP[k];}prev[k]=h;z[k]=low(out*.25f,lp[k],cut)*db(bipolar(e,18));}y={z[0],z[1]};break;}
+    for(int k=0;k<2;k++){float h=xy[k]-low(xy[k],hp[k],lo),out=0;for(int j=1;j<=4;j++){float interp=mix(prev[k],h,j*.25f);float shaped=soft(interp*gain+bias)-soft(bias);float v=shaped-.13f*shaped*shaped*shaped;osLP[k]+=.52f*(v-osLP[k]);out+=osLP[k];}prev[k]=h;float toneOut=low(out*.25f,lp[k],cut);z[k]=(toneOut-low(toneOut,fb[k],10))*db(bipolar(e,18));}y={z[0],z[1]};break;}
   case FET:{
     float peak=std::max(std::abs(L),std::abs(R)),attack=expmap(c,.1f,50)*.001f,release=expmap(d,20,1200)*.001f;
     env+=(1-std::exp(-1/(sr*(peak>env?attack:release))))*(peak-env);
@@ -177,9 +177,9 @@ struct DSP {
 inline constexpr const char* presets[]={"Blank Rack","Warm Console","Vocal Space","Guitar Motion","Dub Echo","Drum Punch","Wide Keys","Dream Field","Digital Motion","Parallel Crush","Moving Filter","Tape Atmosphere"};
 constexpr int Presets=sizeof(presets)/sizeof(*presets);
 struct Engine{
- ParamStore params;std::array<DSP,Slots> dsp;float sr=48000;Stereo feedback{},meterIn{},meterOut{};std::array<std::atomic<float>,4> meters{};std::array<std::atomic<float>,Slots> moduleMeter{};std::atomic<float> actualBpm{120};float inGain=1,outGain=1,wet=1,recycle=0,bypass=0;std::atomic<int> preset{1};
+ ParamStore params;std::array<DSP,Slots> dsp;float sr=48000;Stereo feedback{},meterIn{},meterOut{};std::array<std::atomic<float>,4> meters{};std::array<std::atomic<float>,Slots> moduleMeter{},moduleAux{};std::atomic<float> actualBpm{120},displayRate{48000};float inGain=1,outGain=1,wet=1,recycle=0,bypass=0;std::atomic<int> preset{1};
  Engine(){prepare(48000);applyPreset(1);}
- void prepare(float rate){sr=clip(rate,8000,192000);if(sr<8000)sr=48000;for(auto&d:dsp)d.prepare(sr);reset();}
+ void prepare(float rate){sr=clip(rate,8000,192000);if(sr<8000)sr=48000;displayRate.store(sr,std::memory_order_relaxed);for(auto&d:dsp)d.prepare(sr);reset();}
  void reset(){feedback={};for(auto&d:dsp)d.reset(Empty);inGain=db(gainDB(params.get(Input)));outGain=db(gainDB(params.get(Output)));wet=params.get(MasterMix);recycle=params.get(Recycle)*.88f;bypass=params.get(Bypass);}
  void applyPreset(int i){i=std::clamp(i,0,Presets-1);preset.store(i);for(int s=0;s<Slots;s++){params.set(typeParam(s),0);params.set(onParam(s),1);}params.set(Input,.5f);params.set(Output,.5f);params.set(MasterMix,1);params.set(Recycle,0);params.set(Sync,0);
   constexpr int chains[Presets][4]={{0,0,0,0},{Valve,EQ,FET,0},{FET,EQ,Tape,Plate},{Chorus,Phaser,Plate,0},{Filter,Tape,Valve,0},{FET,Valve,EQ,0},{Double,Chorus,Plate,0},{Grain,Plate,Pan,Tape},{LoFi,Filter,Flange,Tremolo},{Valve,FET,EQ,0},{Filter,Phaser,Pan,0},{Tape,Plate,Chorus,0}};
@@ -198,7 +198,7 @@ struct Engine{
    feedback={soft(x.l)*.94f,soft(x.r)*.94f};Stereo o{mix(trimmed.l,x.l,wet)*outGain,mix(trimmed.r,x.r,wet)*outGain};o={safe(mix(o.l,dry.l,bypass)),safe(mix(o.r,dry.r,bypass))};
    outs[0][j]=o.l;outs[1][j]=o.r;peaks[2]=std::max(peaks[2],std::abs(o.l));peaks[3]=std::max(peaks[3],std::abs(o.r));
   }
-  float decay=std::exp(-float(n)/(sr*.28f));for(int j=0;j<4;j++)meters[j].store(std::max(peaks[j],meters[j].load(std::memory_order_relaxed)*decay),std::memory_order_relaxed);for(int s=0;s<Slots;s++)moduleMeter[s].store(std::max(mp[s],moduleMeter[s].load(std::memory_order_relaxed)*decay),std::memory_order_relaxed);
+  float decay=std::exp(-float(n)/(sr*.28f));for(int j=0;j<4;j++)meters[j].store(std::max(peaks[j],meters[j].load(std::memory_order_relaxed)*decay),std::memory_order_relaxed);for(int s=0;s<Slots;s++){moduleMeter[s].store(std::max(mp[s],moduleMeter[s].load(std::memory_order_relaxed)*decay),std::memory_order_relaxed);moduleAux[s].store(dsp[s].type==FET?-20*std::log10(std::max(dsp[s].gr,1e-7f)):dsp[s].phase,std::memory_order_relaxed);}
  }
 };
 }
