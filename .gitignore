@@ -1,0 +1,8 @@
+build/
+*.dll
+*.so
+*.exe
+HostSmoke
+RenderDemo
+demo/
+qa*
