@@ -5,3 +5,6 @@
 105 RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/assets/panel4.jpg"
 106 RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/assets/panel5.jpg"
 107 RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/assets/knob.png"
+108 RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/assets/knob-bakelite.png"
+109 RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/assets/knob-ivory.png"
+110 RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/assets/knob-blackmetal.png"

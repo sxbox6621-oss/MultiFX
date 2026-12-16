@@ -6,3 +6,6 @@ HostSmoke
 RenderDemo
 demo/
 qa*
+DSPValidation
+release/
+*.ajavmfx

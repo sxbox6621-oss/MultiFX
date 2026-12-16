@@ -31,11 +31,38 @@ jobs:
         run: cmake --build build --config Release
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
+      - name: Test installer and package Windows release
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP "AjavMFX-Installer-Test"
+          $installer = (Resolve-Path "build/Release/AjavMFXInstaller.exe").Path
+          $p = Start-Process -FilePath $installer -ArgumentList @('--install-dir', "`"$target`"") -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Install failed" }
+          if ((Get-FileHash "$target/AjavMFX.dll").Hash -ne (Get-FileHash "build/Release/AjavMFX.dll").Hash) { throw "Installed file mismatch" }
+          $p = Start-Process -FilePath $installer -ArgumentList @('--remove-dir', "`"$target`"") -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or (Test-Path "$target/AjavMFX.dll")) { throw "Uninstall failed" }
+          New-Item -ItemType Directory -Force release | Out-Null
+          Copy-Item build/Release/AjavMFX.dll,build/Release/AjavMFXInstaller.exe,installer/README.md release/
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: AjavMFX-Windows-Installer-Package
+          path: release/*
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: AjavMFX-${{ matrix.label }}
           path: ${{ matrix.binary }}
           if-no-files-found: error
+      - name: Save measured DSP report
+        if: runner.os == 'Linux'
+        run: set -o pipefail; ./build/DSPValidation | tee dsp-validation.txt
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: AjavMFX-DSP-Validation
+          path: dsp-validation.txt
       - name: Render original dry and wet examples
         if: runner.os == 'Linux'
         run: ./build/RenderDemo demo

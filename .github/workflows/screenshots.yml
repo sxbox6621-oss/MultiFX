@@ -25,7 +25,7 @@ jobs:
         run: |
           & .\build\Release\EditorCapture.exe .\build\Release\AjavMFX.dll .\docs\screenshots
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if (@(Get-ChildItem docs/screenshots/*.png).Count -ne 8) { throw "Expected eight editor screenshots" }
+          if (@(Get-ChildItem docs/screenshots/*.png).Count -ne 12) { throw "Expected twelve editor screenshots" }
       - uses: actions/upload-artifact@v4
         with:
           name: AjavMFX-Editor-Screenshots
@@ -39,6 +39,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/screenshots/*.png
           if ! git diff --cached --quiet; then
-            git commit -m "Capture eight native AjavMFX editor screenshots"
+            git commit -m "Capture twelve native AjavMFX editor screenshots"
             git push origin HEAD:main
           fi
